@@ -75,6 +75,18 @@ ol {
   overflow-x: hidden;
 }
 
+/* 스크롤바는 숨긴다 (스크롤은 그대로). PC 브라우저에서 390px 화면 안에 회색 막대가 항상 보이지 않게 */
+.app-column,
+.app-column *,
+.sheet {
+  scrollbar-width: none;
+}
+.app-column::-webkit-scrollbar,
+.app-column *::-webkit-scrollbar,
+.sheet::-webkit-scrollbar {
+  display: none;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
