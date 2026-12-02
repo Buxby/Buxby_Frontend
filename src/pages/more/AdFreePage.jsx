@@ -9,7 +9,7 @@ const PLANS = [
   { name: '광고 제거', lines: ['AI 기상·출발 알람', '최소·최대 소요 시간', '광고 없음'], on: true },
 ]
 
-// E2 광고 제거 (₩3,900 일회성 결제) — 결제 연동 전
+// E2 광고 제거 (월 ₩4,900 구독) — 결제 연동 전
 export default function AdFreePage() {
   const [toast, showToast] = useToast()
   return (
@@ -22,7 +22,7 @@ export default function AdFreePage() {
           <br />
           버스비 쓰기
         </h1>
-        <p className="t-body-m c-secondary">₩3,900을 한 번만 결제하면 계속 광고 없이 써요. 기능은 무료와 똑같아요.</p>
+        <p className="t-body-m c-secondary">월 ₩4,900으로 광고 없이 써요. 기능은 무료와 똑같아요.</p>
         <div className="two-col">
           {PLANS.map((p) => (
             <section key={p.name} className={`plan ${p.on ? 'plan--on' : ''}`}>
@@ -39,9 +39,9 @@ export default function AdFreePage() {
         <Notice tone="neutral" center>알람이 울리는 화면에는 무료 이용자에게도 광고를 넣지 않아요.</Notice>
       </Content>
       <Footer>
-        <Button onClick={() => showToast('결제 기능은 준비 중이에요.')}>₩3,900 결제하기</Button>
-        <button type="button" className="t-body-s-medium c-secondary" onClick={() => showToast('구매 내역이 없어요.')}>
-          구매 내역 복원
+        <Button onClick={() => showToast('결제 기능은 준비 중이에요.')}>월 ₩4,900 구독하기</Button>
+        <button type="button" className="t-body-s-medium c-secondary" onClick={() => showToast('구독 내역이 없어요.')}>
+          구독 복원
         </button>
       </Footer>
       <Toast message={toast} />

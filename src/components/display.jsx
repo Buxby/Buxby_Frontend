@@ -154,7 +154,7 @@ export function AdBanner({ hidden }) {
       <Badge tone="neutral">광고</Badge>
       <span className="ad-banner__text">
         <span className="t-body-s-medium c-secondary">광고 영역</span>
-        <span className="t-caption c-tertiary">광고 제거 ₩3,900 (한 번 결제)</span>
+        <span className="t-caption c-tertiary">광고 제거 월 ₩4,900</span>
       </span>
     </aside>
   )
