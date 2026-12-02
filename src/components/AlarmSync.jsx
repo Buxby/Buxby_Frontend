@@ -41,6 +41,7 @@ export default function AlarmSync() {
             alarmSet: false,
             plan: null,
             snooze: null,
+            postpone: null,
             wakeOffAt: null,
             lastApproach: null,
             syncNotice: '서버에서 취소된 알람이라 이 기기 알람도 껐어요.',
@@ -62,6 +63,7 @@ export default function AlarmSync() {
               boardingTime: toLocalDateTime(new Date(new Date(plan.boardingTime).getTime() + shift)),
             },
             snooze: null,
+            postpone: null,
             syncNotice: earlier > 0
               ? `버스 상황이 바뀌어 기상 알람을 ${earlier}분 앞당겼어요.`
               : '서버에서 바뀐 알람 시각으로 다시 맞췄어요.',

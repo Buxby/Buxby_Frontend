@@ -4,12 +4,9 @@ import { ArrowRight, BusFront, Check, RefreshCw } from 'lucide-react'
 import { Content, Footer, Screen, TopBar } from '../../components/layout'
 import { Button } from '../../components/controls'
 import { Badge, IconTile, Notice } from '../../components/display'
-import {
-  searchRoutes,
-  collectBusCongestion,
-  getSubwayArrivals,
-} from '../../api/transit'
+import { searchRoutes } from '../../api/transit'
 import { toRouteOptions } from '../../lib/routes'
+import { loadBusCongestion, loadSubwayArrivals, uniqueNames } from '../../lib/transitInfo'
 import { ROUTE_OPTIONS } from '../../data/mock'
 import { formatArrival, useAppState } from '../../store/context'
 
@@ -75,166 +72,11 @@ export default function RouteSelectPage() {
 
     setCollecting(true)
 
-    let congestionState = null
-    let subwayArrivalState = null
-
-    // =====================================
-    // 1. 버스 노선 ID 추출
-    // =====================================
-
-    // 선택한 경로의 지역별 버스 정보
-    const busTargets = live
-      ? [
-          ...(selected.busTargets ?? []),
-        ].filter((target) => target.busRouteId)
-      : []
-
-    // =====================================
-    // 2. 지하철 승차역 추출
-    // =====================================
-
-    const subwayStationNames = live
-      ? [
-          ...new Set(
-            (selected.subwayStationNames ?? [])
-              .map((name) => String(name).trim())
-              .filter(Boolean)
-          ),
-        ]
-      : []
-
-    // =====================================
-    // 3. 버스 혼잡도 수집
-    // =====================================
-
-    try {
-      if (busTargets.length > 0) {
-        const response = await collectBusCongestion(busTargets)
-
-        congestionState = {
-          status: response.status,
-          requestedCount: response.requestedCount,
-          successCount: response.successCount,
-          noDataCount: response.noDataCount ?? 0,
-          failedCount: response.failedCount,
-          collectedAt: new Date().toISOString(),
-
-          routes: (response.results ?? []).map((route) => ({
-            busRouteId: route.busRouteId,
-            busNo: route.busNo,
-            provider: route.provider,
-            busCityCode: route.busCityCode,
-            status: route.status,
-            fetchedCount: route.fetchedCount ?? 0,
-            savedCount: route.savedCount ?? 0,
-            collectedAt: route.collectedAt ?? null,
-            vehicles: route.vehicles ?? [],
-            message: route.message ?? null,
-          })),
-        }
-      }
-    } catch (err) {
-      console.warn('[혼잡도 수집 실패]', err.message)
-
-      congestionState = {
-        status: 'REQUEST_FAILED',
-        message: err.message,
-        routes: [],
-      }
-    }
-
-    // =====================================
-    // 4. 지하철 실시간 도착정보 조회
-    // =====================================
-
-    try {
-      if (subwayStationNames.length > 0) {
-
-        // 각 승차역의 도착정보를 개별 조회
-        const stationResults = await Promise.all(
-          subwayStationNames.map(async (stationName) => {
-
-            try {
-              const response = await getSubwayArrivals(stationName)
-
-              return {
-                stationName,
-                status: response.status ?? 'UNKNOWN',
-                count: response.count ?? response.arrivals?.length ?? 0,
-                fetchedAt: response.fetchedAt ?? null,
-                arrivals: response.arrivals ?? [],
-                message: null,
-              }
-
-            } catch (err) {
-              console.warn(
-                `[지하철 도착정보 조회 실패: ${stationName}]`,
-                err.message
-              )
-
-              return {
-                stationName,
-                status: 'REQUEST_FAILED',
-                count: 0,
-                fetchedAt: null,
-                arrivals: [],
-                message: err.message,
-              }
-            }
-          })
-        )
-
-        // 역별 조회 결과 집계
-        const successCount = stationResults.filter(
-          (station) => station.status === 'SUCCESS'
-        ).length
-
-        const noDataCount = stationResults.filter(
-          (station) => station.status === 'NO_DATA'
-        ).length
-
-        const failedCount = stationResults.filter(
-          (station) => station.status === 'REQUEST_FAILED'
-        ).length
-
-        let status = 'SUCCESS'
-
-        if (failedCount > 0) {
-          status = successCount > 0 || noDataCount > 0
-            ? 'PARTIAL_SUCCESS'
-            : 'REQUEST_FAILED'
-        } else if (successCount === 0) {
-          status = 'NO_DATA'
-        }
-
-        subwayArrivalState = {
-          status,
-          requestedCount: subwayStationNames.length,
-          successCount,
-          noDataCount,
-          failedCount,
-          collectedAt: new Date().toISOString(),
-
-          stations: stationResults,
-        }
-      }
-    } catch (err) {
-      console.warn('[지하철 정보 처리 실패]', err.message)
-
-      subwayArrivalState = {
-        status: 'REQUEST_FAILED',
-        requestedCount: subwayStationNames.length,
-        successCount: 0,
-        noDataCount: 0,
-        failedCount: subwayStationNames.length,
-        collectedAt: new Date().toISOString(),
-        stations: [],
-      }
-    }
-
-    // =====================================
-    // 5. 경로 및 실시간 정보 저장
-    // =====================================
+    // 버스 혼잡도와 지하철 도착정보를 동시에 조회한다 (실패해도 노선 설정은 계속)
+    const [congestionState, subwayArrivalState] = await Promise.all([
+      loadBusCongestion(live ? selected.busTargets : []),
+      loadSubwayArrivals(live ? uniqueNames(selected.subwayStationNames) : []),
+    ])
 
     update({
       route: selected.no,
@@ -246,7 +88,6 @@ export default function RouteSelectPage() {
       // 신규 지하철 정보
       subwayArrivals: subwayArrivalState,
     })
-
 
     setCollecting(false)
     navigate('/home')

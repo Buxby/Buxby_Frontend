@@ -13,7 +13,6 @@ export const DESTINATION_RESULTS = [
   { id: 'dmu-7', name: '동양미래대학교 7호관', address: '서울 구로구 경인로 445', category: '건물', lat: 37.5001, lng: 126.8669 },
 ]
 
-export const RECENT_SEARCHES = ['동양미래대학교', '구로디지털단지역']
 
 export const ORIGIN_LABELS = ['집', '기숙사', '직접 입력']
 

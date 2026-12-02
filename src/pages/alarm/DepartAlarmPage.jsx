@@ -72,7 +72,11 @@ export default function DepartAlarmPage() {
       // 기록 실패가 출발 안내를 막으면 안 되므로 다음 화면으로 그대로 이동한다
       await recordPreparation({ minutes }).catch(() => {})
     }
-    if (plan) update({ wakeOffAt: null })
+    // 요일별 준비 시간 그래프용으로 이 기기에도 남긴다 (서버에는 기록 목록 조회 API가 없다)
+    const prepLog = minutes
+      ? [...(state.prepLog ?? []), { at: new Date().toISOString(), minutes }].slice(-30)
+      : state.prepLog
+    if (plan) update({ wakeOffAt: null, prepLog })
     navigate('/route')
   }
 

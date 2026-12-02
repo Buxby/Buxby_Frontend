@@ -21,6 +21,15 @@ export function cancelReservation(id) {
   return request(`/api/alarm-operations/${id}/cancel`, { method: 'POST' })
 }
 
+// 버스 지연으로 알람을 미룬다. minutes는 처음 예약한 시각 기준 (0이면 원래대로).
+// expectedWakeTime이 서버 기상 시각과 다르면 409
+export function postponeReservation(id, minutes, expectedWakeTime, reason) {
+  return request(`/api/alarm-reservations/${id}/postpone`, {
+    method: 'POST',
+    body: { postponeMinutes: minutes, expectedWakeTime, reason },
+  })
+}
+
 // 서버 예약 상태 목록. clientAction으로 기기 알람을 어떻게 맞출지 알려준다
 export function getAlarmSync() {
   return request('/api/alarm-sync')

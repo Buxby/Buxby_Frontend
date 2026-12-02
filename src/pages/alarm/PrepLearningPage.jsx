@@ -6,7 +6,7 @@ import { Button } from '../../components/controls'
 import { Badge, Card, Divider, PrepRow } from '../../components/display'
 import { LEARNING, PREP_BY_DAY } from '../../data/mock'
 import { predictPreparation } from '../../api/alarm'
-import { useAppState } from '../../store/context'
+import { DAYS, useAppState } from '../../store/context'
 import { prepIcon } from './prepIcons'
 
 function SettingsLink() {
@@ -17,9 +17,23 @@ function SettingsLink() {
   )
 }
 
-// D1 준비 시간 학습 (시안②)
-function Learned({ prep, prediction }) {
-  const max = Math.max(...PREP_BY_DAY.map((d) => d.minutes))
+const WEEKDAYS = '일월화수목금토'
+const RECENT_DAYS = 14
+
+// 이 기기에 남긴 최근 2주 준비 시간 기록의 요일별 평균 (기록이 있는 요일만). 알람 요일은 강조한다
+function prepByDay(prepLog, days, now = Date.now()) {
+  const recent = (prepLog ?? []).filter((r) => now - new Date(r.at).getTime() <= RECENT_DAYS * 86400000)
+  return DAYS.map((day) => {
+    const list = recent.filter((r) => WEEKDAYS[new Date(r.at).getDay()] === day)
+    if (list.length === 0) return null
+    const minutes = Math.round(list.reduce((sum, r) => sum + r.minutes, 0) / list.length)
+    return { day, minutes, highlight: days.includes(day) }
+  }).filter(Boolean)
+}
+
+// D1 준비 시간 학습 (시안②). byDay가 비어 있으면 그래프를 숨긴다
+function Learned({ prep, prediction, byDay }) {
+  const max = Math.max(...byDay.map((d) => d.minutes))
   return (
     <>
       <Card padded>
@@ -28,9 +42,9 @@ function Learned({ prep, prediction }) {
           <strong className="t-display-l">{prediction ? prediction.predictedMinutes : LEARNING.averageMinutes}분</strong>
           <Info size={18} color="var(--icon-default)" aria-label={prediction ? '최근 기록 평균으로 계산' : '요일별 평균으로 계산'} />
         </span>
-        {!prediction && (
+        {byDay.length > 0 && (
           <div className="bar-chart" role="img" aria-label="요일별 평균 준비 시간">
-            {PREP_BY_DAY.map((d) => (
+            {byDay.map((d) => (
               <span key={d.day} className="bar-chart__col">
                 <span className={`bar-chart__bar ${d.highlight ? '' : 'bar-chart__bar--muted'}`} style={{ height: Math.round((d.minutes / max) * 64) }} />
                 <span className="t-caption c-secondary">{d.day}</span>
@@ -38,7 +52,11 @@ function Learned({ prep, prediction }) {
             ))}
           </div>
         )}
-        <p className="t-caption c-tertiary">{prediction ? `최근 ${prediction.samples}회 기록의 평균이에요.` : '최근 2주간의 기록을 기반으로 계산했어요. 요일별 차이도 반영해요.'}</p>
+        <p className="t-caption c-tertiary">
+          {prediction
+            ? `최근 ${prediction.samples}회 기록의 평균이에요.${byDay.length > 0 ? ' 그래프는 이 기기의 최근 2주 요일별 평균이에요.' : ''}`
+            : '최근 2주간의 기록을 기반으로 계산했어요. 요일별 차이도 반영해요.'}
+        </p>
       </Card>
       <Card>
         {prep.map((p, i) => (
@@ -122,7 +140,7 @@ export default function PrepLearningPage() {
       <Content gap={12}>
         {!loading && (learning
           ? <Learning records={forced ? 3 : samples} manualMinutes={manualMinutes} />
-          : <Learned prep={state.prep} prediction={forced ? null : prediction} />)}
+          : <Learned prep={state.prep} prediction={forced ? null : prediction} byDay={forced ? PREP_BY_DAY : prepByDay(state.prepLog, state.days)} />)}
       </Content>
       <Footer>
         <Button variant="secondary" onClick={() => navigate('/alarm/prep')}>
