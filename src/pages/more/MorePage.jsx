@@ -89,7 +89,7 @@ export default function MorePage() {
         <section className="ad-free-card">
           <div>
             <p className="t-body-l-bold">광고 없이 쓰기</p>
-            <p className="t-body-s">₩3,900 · 한 번만 결제</p>
+            <p className="t-body-s">월 ₩4,900 · 구독</p>
           </div>
           <Button size="m" variant="secondary" onClick={() => navigate('/more/ad-free')}>
             자세히
