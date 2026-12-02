@@ -3,14 +3,15 @@ import { useNavigate } from 'react-router'
 import { MapPin, Search, X } from 'lucide-react'
 import { Content, Screen, TopBar } from '../../components/layout'
 import { Badge } from '../../components/display'
-import { DESTINATION_RESULTS, RECENT_SEARCHES } from '../../data/mock'
+import { DESTINATION_RESULTS } from '../../data/mock'
 import { searchPlaces } from '../../lib/kakao'
 import { useAppState } from '../../store/context'
 
 // B4 목적지 검색 (카카오 장소 검색, 키가 없으면 예시 결과)
 export default function DestinationSearchPage() {
   const navigate = useNavigate()
-  const { update } = useAppState()
+  const { state, update } = useAppState()
+  const recent = state.recentSearches ?? []
   const [keyword, setKeyword] = useState('동양미래')
   const [results, setResults] = useState(DESTINATION_RESULTS)
 
@@ -34,7 +35,9 @@ export default function DestinationSearchPage() {
 
   const select = (place) => {
     // 목적지가 바뀌면 이전 경로는 쓸 수 없다
-    update({ destination: place, route: null, routeDetail: null, routeOptions: null })
+    // 최근 고른 목적지 (같은 이름은 맨 앞으로, 최대 5개)
+    const recentSearches = [place.name, ...recent.filter((w) => w !== place.name)].slice(0, 5)
+    update({ destination: place, route: null, routeDetail: null, routeOptions: null, recentSearches })
     navigate('/home')
   }
 
@@ -58,14 +61,16 @@ export default function DestinationSearchPage() {
             </button>
           )}
         </label>
-        <div className="recent">
-          <span className="t-caption-medium c-secondary">최근</span>
-          {RECENT_SEARCHES.map((w) => (
-            <button key={w} type="button" className="pill t-caption c-secondary" onClick={() => setKeyword(w)}>
-              {w}
-            </button>
-          ))}
-        </div>
+        {recent.length > 0 && (
+          <div className="recent">
+            <span className="t-caption-medium c-secondary">최근</span>
+            {recent.map((w) => (
+              <button key={w} type="button" className="pill t-caption c-secondary" onClick={() => setKeyword(w)}>
+                {w}
+              </button>
+            ))}
+          </div>
+        )}
         <p className="t-body-s-medium c-secondary">검색 결과 {results.length}</p>
         <ul className="result-list">
           {results.map((p, i) => (

@@ -20,8 +20,11 @@ const DEFAULT_STATE = {
   wakeOffAt: null, // 기상 알람을 끈 시각 (준비 시간 기록용)
   alarmFired: {}, // { wake, depart, safety, dismissed }: 이미 울렸거나 끈 알람의 예약 ID
   snooze: null, // { reservationId, until, count }: 미뤄 둔 기상 알람
+  postpone: null, // { reservationId, minutes, original, routeNo, busAt, later, ... }: 버스 지연으로 미룬 알람 (lib/delay.js)
   lastApproach: null, // 출발 알람 판단에 쓴 마지막 버스 접근 정보 (+ receivedAt)
   syncNotice: null, // 서버 동기화로 알람이 바뀌었을 때 홈에서 한 번 보여줄 안내
+  recentSearches: [], // 최근 고른 목적지 이름 (최대 5개)
+  prepLog: [], // 이 기기에서 기록한 준비 시간 [{ at, minutes }] (요일별 그래프용, 최대 30개)
   missedReportedFor: null, // 버스 놓침을 이미 기록한 예약 ID (중복 기록 방지)
   alarmSet: false,
   permissionsDone: false,

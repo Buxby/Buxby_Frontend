@@ -7,7 +7,7 @@ import { Badge, RouteStep } from '../../components/display'
 import { RECOMMEND, ROUTE_STEPS } from '../../data/mock'
 import { alarmView } from '../../lib/time'
 import { useAppState } from '../../store/context'
-import { getSubwayArrivals } from '../../api/transit'
+import { loadSubwayArrivals, uniqueNames } from '../../lib/transitInfo'
 
 // 혼잡도별 표시 색상
 function getCongestionStyle(label) {
@@ -707,15 +707,10 @@ export default function RouteDetailPage() {
   const refreshingRef = useRef(false)
 
   // 선택한 경로에 포함된 지하철 승차역
-  const subwayStationNames = useMemo(() => (
-    [
-      ...new Set(
-        (detail?.subwayStationNames ?? [])
-          .map((name) => String(name).trim())
-          .filter(Boolean)
-      ),
-    ]
-  ), [detail?.subwayStationNames])
+  const subwayStationNames = useMemo(
+    () => uniqueNames(detail?.subwayStationNames),
+    [detail?.subwayStationNames],
+  )
 
   // =====================================
   // 지하철 도착정보 다시 조회
@@ -734,84 +729,7 @@ export default function RouteDetailPage() {
     setRefreshingSubway(true)
 
     try {
-
-      // 승차역별 도착정보 조회
-      const stationResults = await Promise.all(
-        subwayStationNames.map(async (stationName) => {
-
-          try {
-
-            const response = await getSubwayArrivals(stationName)
-
-            return {
-              stationName,
-              status: response.status ?? 'UNKNOWN',
-              count: response.count ?? response.arrivals?.length ?? 0,
-              fetchedAt: response.fetchedAt ?? null,
-              arrivals: response.arrivals ?? [],
-              message: null,
-            }
-
-          } catch (err) {
-
-            console.warn(
-              `[지하철 갱신 실패: ${stationName}]`,
-              err.message
-            )
-
-            return {
-              stationName,
-              status: 'REQUEST_FAILED',
-              count: 0,
-              fetchedAt: null,
-              arrivals: [],
-              message: err.message,
-            }
-          }
-        })
-      )
-
-      // 조회 결과 집계
-      const successCount = stationResults.filter(
-        (station) => station.status === 'SUCCESS'
-      ).length
-
-      const noDataCount = stationResults.filter(
-        (station) => station.status === 'NO_DATA'
-      ).length
-
-      const failedCount = stationResults.filter(
-        (station) => station.status === 'REQUEST_FAILED'
-      ).length
-
-      let status = 'SUCCESS'
-
-      if (failedCount > 0) {
-
-        status =
-          successCount > 0 || noDataCount > 0
-            ? 'PARTIAL_SUCCESS'
-            : 'REQUEST_FAILED'
-
-      } else if (successCount === 0) {
-
-        status = 'NO_DATA'
-      }
-
-      const result = {
-        status,
-        requestedCount: subwayStationNames.length,
-        successCount,
-        noDataCount,
-        failedCount,
-        collectedAt: new Date().toISOString(),
-        stations: stationResults,
-      }
-
-      update({
-        subwayArrivals: result,
-      })
-
+      update({ subwayArrivals: await loadSubwayArrivals(subwayStationNames) })
     } finally {
 
       refreshingRef.current = false

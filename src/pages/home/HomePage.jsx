@@ -12,6 +12,7 @@ import { planAlarm } from '../../lib/alarmPlan'
 import { toRouteOptions } from '../../lib/routes'
 import { alarmView, clock, clockLabel } from '../../lib/time'
 import { activeSnooze, snoozeLimitAt } from '../../lib/snooze'
+import { activePostpone } from '../../lib/delay'
 import { useToast } from '../../lib/useToast'
 import ArrivalSheet from './ArrivalSheet'
 import logo from '../../assets/logo.jpg'
@@ -75,7 +76,7 @@ function AlarmSetView({ state, update, onEdit, onCancel, onRefreshed }) {
     const option = options.find((o) => o.id === state.routeDetail?.id)
     if (!option) throw new Error('선택한 노선을 찾지 못했어요. 노선을 다시 선택해 주세요.')
     const next = await planAlarm(state, option)
-    update({ plan: next, routeDetail: option, routeOptions: options, snooze: null })
+    update({ plan: next, routeDetail: option, routeOptions: options, snooze: null, postpone: null })
     await deleteReservation(plan.reservationId).catch(() => {})
   }
 
@@ -94,10 +95,13 @@ function AlarmSetView({ state, update, onEdit, onCancel, onRefreshed }) {
   }
 
   const snooze = plan ? activeSnooze(state) : null
+  const postpone = plan ? activePostpone(state) : null
   const summary = !plan
     ? '160번 7:12 도착에 맞췄어요. 버스가 늦으면 알람도 미뤄져요.'
     : snooze
       ? `${clock(new Date(snooze.until))}에 다시 울려요 (${snooze.count}번 미룸)`
+      : postpone && !view.expired
+      ? `${postpone.routeNo}번이 늦게 와서 알람을 ${postpone.minutes}분 미뤘어요.`
       : view.expired
       ? '지난 알람이에요. 새로고침하면 다음 일정으로 맞춰요.'
       : `${plan.bus} ${view.board} 승차에 맞췄어요.`
@@ -134,6 +138,11 @@ function AlarmSetView({ state, update, onEdit, onCancel, onRefreshed }) {
         </span>
         </button>
       </section>
+      {postpone && !view.expired && (
+        <Button variant="tertiary" size="m" onClick={() => navigate('/route/delay')}>
+          버스 지연 안내 보기
+        </Button>
+      )}
       <Card>
         <ListRow icon={GraduationCap} label={`${state.category} · ${formatArrival(state.arrival, state.days).split(' · ')[1] ?? ''}`} value={`${state.destination?.name} · ${formatArrival(state.arrival)}`} onClick={onEdit} />
         <Divider />
@@ -200,7 +209,7 @@ export default function HomePage() {
 
   const editAlarm = () => {
     const { plan } = state
-    update({ alarmSet: false, plan: null, snooze: null })
+    update({ alarmSet: false, plan: null, snooze: null, postpone: null })
     if (plan) deleteReservation(plan.reservationId).catch(() => showToast('이전 알람을 서버에서 지우지 못했어요.'))
   }
 
@@ -216,7 +225,7 @@ export default function HomePage() {
         failed = err.status !== 404
       })
     }
-    update({ alarmSet: false, plan: null, snooze: null, wakeOffAt: null, lastApproach: null })
+    update({ alarmSet: false, plan: null, snooze: null, postpone: null, wakeOffAt: null, lastApproach: null })
     setCancelling(false)
     setConfirmCancel(false)
     showToast(failed ? '알람을 껐어요. 서버 예약은 지우지 못했어요.' : '알람을 취소했어요.')
