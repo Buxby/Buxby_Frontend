@@ -812,8 +812,6 @@ export default function RouteDetailPage() {
         subwayArrivals: result,
       })
 
-      console.log('[지하철 도착정보 갱신]', result)
-
     } finally {
 
       refreshingRef.current = false

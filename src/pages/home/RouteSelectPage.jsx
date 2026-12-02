@@ -47,78 +47,6 @@ export default function RouteSelectPage() {
 
         setOptions(all.filter((o) => o.no))
         update({ routeOptions: all })
-
-        // 버스 구간 추출 결과 확인
-        console.table(
-          all.flatMap((option) =>
-            (option.busSegments ?? []).map((segment) => ({
-              경로: option.name,
-              구간순서: segment.sectionIndex + 1,
-              버스번호: segment.busNos.join(', '),
-              노선ID: segment.busRouteIds.join(', '),
-              승차정류장: segment.boardingStationName,
-              하차정류장: segment.alightingStationName,
-            }))
-          )
-        )
-
-        // 경로별 버스 노선 ID 확인
-        console.log(
-          '[경로별 전체 버스 노선 ID]',
-          all.map((option) => ({
-            name: option.name,
-            busRouteIds: option.busRouteIds,
-          }))
-        )
-
-        // 지역별 버스 API 구분 확인
-        console.table(
-          all.flatMap((option) =>
-            (option.busTargets ?? []).map((bus) => ({
-              경로: option.name,
-              버스번호: bus.busNo,
-              노선ID: bus.busRouteId,
-              제공기관: bus.provider,
-              지역명: bus.providerName,
-              제공기관코드: bus.providerCode,
-              도시코드: bus.busCityCode,
-            }))
-          )
-        )
-
-        console.log(
-          '[지역별 버스 API 요청 대상]',
-          all.map((option) => ({
-            name: option.name,
-            busTargets: option.busTargets,
-          }))
-        )
-
-        // 지하철 구간 추출 결과 확인
-        console.table(
-          all.flatMap((option) =>
-            (option.subwaySegments ?? []).map((segment) => ({
-              경로: option.name,
-              구간순서: segment.sectionIndex + 1,
-              노선: segment.lineNames.join(', '),
-              승차역: segment.boardingStationName,
-              하차역: segment.alightingStationName,
-              이동시간: segment.sectionTime,
-              정거장수: segment.stationCount,
-              전체역목록: segment.stationNames.join(' → '),
-            }))
-          )
-        )
-
-        // 경로별 지하철 승차역 확인
-        console.log(
-          '[경로별 전체 지하철 승차역]',
-          all.map((option) => ({
-            name: option.name,
-            subwayStationNames: option.subwayStationNames,
-            allSubwayLines: option.allSubwayLines,
-          }))
-        )
       })
       .catch((err) => {
         if (!cancelled) {
@@ -204,8 +132,6 @@ export default function RouteSelectPage() {
             message: route.message ?? null,
           })),
         }
-
-        console.log('[혼잡도 수집 결과]', congestionState)
       }
     } catch (err) {
       console.warn('[혼잡도 수집 실패]', err.message)
@@ -291,11 +217,6 @@ export default function RouteSelectPage() {
 
           stations: stationResults,
         }
-
-        console.log(
-          '[지하철 실시간 도착정보]',
-          subwayArrivalState
-        )
       }
     } catch (err) {
       console.warn('[지하철 정보 처리 실패]', err.message)
@@ -326,9 +247,6 @@ export default function RouteSelectPage() {
       subwayArrivals: subwayArrivalState,
     })
 
-    console.log('[선택 경로]', selected.name)
-    console.log('[저장된 버스 혼잡도]', congestionState)
-    console.log('[저장된 지하철 도착정보]', subwayArrivalState)
 
     setCollecting(false)
     navigate('/home')

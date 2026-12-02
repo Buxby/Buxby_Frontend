@@ -11,9 +11,19 @@ function fallbackMessage(status) {
   return `요청을 처리하지 못했어요. (${status})`
 }
 
+// 쿼리 객체를 문자열로. 값이 없는(undefined·null) 항목은 "undefined" 문자열로 보내지 않도록 뺀다.
+function toQueryString(query) {
+  const params = new URLSearchParams()
+  Object.entries(query).forEach(([key, value]) => {
+    if (value !== undefined && value !== null) params.append(key, value)
+  })
+  return params.toString()
+}
+
 // 백엔드 JSON API 공통 호출. 세션 쿠키를 함께 보낸다.
 export async function request(path, { method = 'GET', query, body } = {}) {
-  const url = query ? `${path}?${new URLSearchParams(query)}` : path
+  const qs = query ? toQueryString(query) : ''
+  const url = qs ? `${path}?${qs}` : path
   let response
   try {
     response = await fetch(url, {
